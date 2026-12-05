@@ -21,10 +21,10 @@ import manifest_verifier
 import pipeline
 
 # Expected SHA-256 of the patched core binaries.
-# Core 2.34.0 (updated 2026-11-23): patched with the modules/patches pipeline
+# Core 2.38.0 (updated 2026-12-04): patched with the modules/patches pipeline
 # with the failfast group skipped (Go 1.28 restructured its signatures).
-TARGET_SHA_FULL = "5c0a76ea4ae92b0f4de38148f9792b12d39f69764852a653b6f5860b99314438"
-TARGET_SHA_NO_BYPASS = "0fae7fa32d313c0f8c5a760a0303681f3f19ec226f3e48f5eae84a6a599bbeff"
+TARGET_SHA_FULL = "0c45041f3e55f1a3f57afc4a8e1a8e8afae01ff0427376dfec748be867e3787a"
+TARGET_SHA_NO_BYPASS = "8b350866e44fd75989b3c792c3407538e56c38c1938bf5a1bcff731bb15a14be"
 DEFAULT_DEST = "/data/user/0/io.github.ziyekaixuan.antigravity/files/standalone_runtime"
 
 
