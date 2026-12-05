@@ -12,4 +12,16 @@
             android:targetClass="com.agy.ui.DiagnosticsActivity" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
+    <shortcut
+        android:shortcutId="root_settings"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_dark"
+        android:shortcutShortLabel="@string/shortcut_root_short"
+        android:shortcutLongLabel="@string/shortcut_root_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.ziyekaixuan.antigravity"
+            android:targetClass="com.agy.ui.RootSettingsActivity" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
 </shortcuts>

@@ -2,4 +2,6 @@
 <resources>
     <string name="shortcut_diag_short">导出诊断日志</string>
     <string name="shortcut_diag_long">复制诊断日志到剪贴板</string>
+    <string name="shortcut_root_short">Root 设置</string>
+    <string name="shortcut_root_long">Root 执行模式设置</string>
 </resources>

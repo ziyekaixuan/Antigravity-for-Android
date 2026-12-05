@@ -199,6 +199,43 @@ public final class AndroidBridge {
         ui.setDesktopMode(enabled);
     }
 
+    @JavascriptInterface
+    public boolean isRootMode() {
+        return com.agy.root.RootPrefs.isRootMode(appContext);
+    }
+
+    /** Root status as JSON: {"mode":bool,"probeState":"granted|denied|no_su|unknown"}. */
+    @JavascriptInterface
+    public String getRootStatus() {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject();
+            o.put("mode", com.agy.root.RootPrefs.isRootMode(appContext));
+            o.put("probeState", com.agy.root.RootProbe.stateLabel(
+                    com.agy.root.RootPrefs.probeState(appContext)));
+            return o.toString();
+        } catch (Exception e) {
+            return "{}";
+        }
+    }
+
+    /** Opens the native Root settings screen (toggle + probe live there). */
+    @JavascriptInterface
+    public void openRootSettings(String token) {
+        if (!matchesNativeBridgeToken(token)) {
+            return;
+        }
+        final MainActivity act = activityRef != null ? activityRef.get() : MainActivity.activeActivity;
+        if (act != null) {
+            act.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    act.startActivity(new android.content.Intent(
+                            act, com.agy.ui.RootSettingsActivity.class));
+                }
+            });
+        }
+    }
+
     // Native-only helpers used while preparing the trusted app document.
     public boolean isEngineReady() {
         return engine.isReady();

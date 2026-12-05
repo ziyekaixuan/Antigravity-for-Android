@@ -44,6 +44,10 @@ public final class EngineConfigJson {
             o.put("tmpDir", appContext.getCacheDir().getAbsolutePath());
             o.put("appDataDir", runtime.getAppDataDir().getAbsolutePath());
             o.put("shizukuAvailable", shizuku.isAvailable());
+            int rootProbeState = com.agy.root.RootPrefs.probeState(appContext);
+            o.put("rootMode", com.agy.root.RootPrefs.isRootMode(appContext));
+            o.put("rootAvailable", rootProbeState == com.agy.root.RootProbe.GRANTED);
+            o.put("rootProbeState", com.agy.root.RootProbe.stateLabel(rootProbeState));
             o.put("theme", theme.getTheme());
             return o.toString();
         } catch (Exception e) {

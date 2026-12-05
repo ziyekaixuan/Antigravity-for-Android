@@ -7,6 +7,10 @@ import com.agy.BuildConfig;
 import com.agy.log.CommandHistory;
 import com.agy.log.CommandRecord;
 import com.agy.log.LogRingBuffer;
+import com.agy.root.DangerousCommand;
+import com.agy.root.RootConfirm;
+import com.agy.root.RootPrefs;
+import com.agy.root.RootProbe;
 
 import org.json.JSONObject;
 
@@ -49,6 +53,10 @@ public final class ExecHandler {
             timeoutMs = MAX_TIMEOUT_MS;
         }
         boolean useRish = payload.optBoolean("rish", false);
+        // Root mode (user toggle, default off) applies to plain exec calls;
+        // an explicit rish request keeps the Shizuku shell channel.
+        boolean useRoot = !useRish && RootPrefs.isRootMode(context);
+        String identity = useRish ? "rish" : (useRoot ? "root" : "app");
         String cwdPath = payload.optString("cwd", context.getFilesDir().getAbsolutePath());
 
         String cmdId = "cmd_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 4);
@@ -75,11 +83,43 @@ public final class ExecHandler {
         StringBuilder stdoutBuf = new StringBuilder();
         StringBuilder stderrBuf = new StringBuilder();
         String status = "ERROR";
+        String rejectReason = null;
+
+        // Dangerous root commands need explicit user confirmation first.
+        // This blocks the gateway worker thread for at most 60 seconds;
+        // other connections run on their own pooled threads.
+        if (useRoot) {
+            String danger = DangerousCommand.classify(cmd, context.getPackageName());
+            if (danger != null) {
+                int decision = RootConfirm.request(context, cmd, danger);
+                if (decision != RootConfirm.ALLOWED) {
+                    status = "REJECTED";
+                    rejectReason = decision == RootConfirm.TIMED_OUT
+                            ? "危险命令确认超时（60 秒），已拒绝执行：" + danger
+                            : "用户拒绝执行危险命令：" + danger;
+                    stderrBuf.append(rejectReason);
+                    long durationMs = System.currentTimeMillis() - startTime;
+                    CommandRecord rejected = new CommandRecord(
+                            cmdId, startTime, cmd, -1, durationMs,
+                            "", rejectReason, status, source, identity);
+                    history.record(rejected);
+                    JSONObject resp = rejected.toJson();
+                    try {
+                        resp.put("ok", false);
+                        resp.put("rejected", true);
+                        resp.put("reject_reason", rejectReason);
+                    } catch (Exception ignored) {}
+                    return resp;
+                }
+            }
+        }
 
         try {
             ProcessBuilder pb;
             if (useRish) {
                 pb = new ProcessBuilder(resolveRishPath(), "-c", cmd);
+            } else if (useRoot) {
+                pb = new ProcessBuilder("su", "-c", cmd);
             } else {
                 pb = new ProcessBuilder("/system/bin/sh", "-c", cmd);
             }
@@ -123,13 +163,20 @@ public final class ExecHandler {
             status = "ERROR";
             stderrBuf.append("\nExecution exception: ").append(e.getMessage());
             Log.w(TAG, "exec error: " + e.getMessage());
+            if (useRoot && e instanceof java.io.IOException) {
+                // su vanished or stopped being executable: refresh the
+                // cached probe state so settings/config stop claiming root.
+                RootPrefs.saveProbe(context, RootProbe.suBinaryExists()
+                        ? RootProbe.DENIED : RootProbe.NO_SU);
+                stderrBuf.append("\nRoot 不可用：su 执行失败，请在 Root 设置中重新探测");
+            }
         }
 
         long durationMs = System.currentTimeMillis() - startTime;
         String stdoutStr = stdoutBuf.toString().trim();
         String stderrStr = stderrBuf.toString().trim();
 
-        CommandRecord record = new CommandRecord(cmdId, startTime, cmd, exitCode, durationMs, stdoutStr, stderrStr, status, source);
+        CommandRecord record = new CommandRecord(cmdId, startTime, cmd, exitCode, durationMs, stdoutStr, stderrStr, status, source, identity);
         if (history != null) {
             history.record(record);
         }

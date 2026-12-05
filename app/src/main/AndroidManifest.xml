@@ -80,6 +80,19 @@
             android:excludeFromRecents="true" />
 
         <activity
+            android:name="com.agy.ui.RootSettingsActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme"
+            android:excludeFromRecents="true" />
+
+        <activity
+            android:name="com.agy.ui.RootConfirmActivity"
+            android:exported="false"
+            android:theme="@style/RootDialogTheme"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop" />
+
+        <activity
             android:name="com.agy.ui.MainActivity"
             android:exported="false"
             android:theme="@style/SplashTheme"
