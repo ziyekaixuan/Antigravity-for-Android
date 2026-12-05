@@ -23,6 +23,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Fetch pinned upstream core and web bundle
+        # The 86MB pristine core archive and the 13.8MB web/main.js cannot be
+        # pushed through the snapshot tool (binary / transport size limits),
+        # so fetch them from upstream at the exact 2.9.7 commit and verify
+        # SHA-256 before building. Pinned: OwnAgy 2.9.7 (core 2.38.0).
+        run: |
+          UPSTREAM_SHA=0f0c33b42add87f6404459d66328565175163f0c
+          BASE="https://raw.githubusercontent.com/Own716/Antigravity-for-Android/$UPSTREAM_SHA"
+          curl -fsSL "$BASE/modules/core/pristine/language_server.tar.gz" -o modules/core/pristine/language_server.tar.gz
+          curl -fsSL "$BASE/web/main.js" -o web/main.js
+          echo "de77952053a861982b8294106309d222f575f69e5a90f2c01e03307845d9235a  modules/core/pristine/language_server.tar.gz" | sha256sum -c -
+          echo "5c455c02c5337713c3985d452f9b6bf7a476c07af6baf57f826097d41ea4dbd3  web/main.js" | sha256sum -c -
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
@@ -124,6 +137,23 @@ jobs:
             SHA256SUMS.txt
           body: |
             Antigravity ${{ steps.ver.outputs.name }}（官方核心 ${{ steps.ver.outputs.core }}）
+
+            ## 更新内容
+
+            ### 官方核心 2.37.0 → 2.38.0（2026-12-03）
+
+            - 定时自动化可以接着上次的对话继续跑了：创建或编辑自动化时，在“运行于”下拉里选“每次运行用同一对话”或“每次运行开新对话”，不用每次都从新对话开始
+            - 新增“隐藏姓名和邮箱”开关：设置 → 账号里开，共享屏幕或直播时把名字、邮箱和头像都遮掉
+            - 个人套餐也能开上下文和额度指示器了：设置 → 外观/高级设置里有个开关，默认是关的，开了能在消息框看到上下文用量和剩余额度
+            - 内置浏览器：智能体打开的标签页默认静音；设置 → 浏览器里能按网站列出 Cookie、单独删除某个网站的 Cookie、清空全部内置浏览器数据
+            - 超大附件不再直接拒了：拖、粘贴或选取超过大小限制的本地文件，会以路径引用的形式插进消息，让智能体直接从磁盘读取（图片、音频、视频仍有原来的大小限制）
+            - 季节特效：消息框加了 Frost 和 Snow Dust 雪花效果，持续到 2027 年 1 月 1 日，右上角有个“隐藏雪花”按钮可以关掉
+            - 修复 22 项，包括：Windows 安装包签名问题（之前只有安装程序签了名，装好的应用文件没签，会被安全软件拦截）、WSL 在公司代理脚本后装不上、浏览器智能体反复打开已折叠的侧栏或在并行浏览器任务间抢标签焦点、打开包含上千个已修改或未跟踪文件的仓库的 Review 面板时会卡住界面、语音听写在关闭工件评论弹窗后还保持开启
+
+            ### 同步上游 OwnAgy 2.9.7
+
+            - 汉化词典：1,949 → 2,056 条，新增翻译 107 条（定时自动化、隐藏姓名和邮箱、浏览器 Cookie 管理、电脑使用权限等相关），未翻译 0 条
+            - 核心补丁：沿用既定管线重新适配 2.38.0
 
             | 文件 | 说明 |
             | :--- | :--- |
